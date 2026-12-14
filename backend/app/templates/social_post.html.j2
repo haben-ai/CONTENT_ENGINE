@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width={{ width }}, initial-scale=1">
+<style>
+  :root {
+    --scale: {{ scale }};
+    --bg: {{ s.background_color }};
+    --text: {{ s.text_color }};
+    --name: {{ s.page_name_color }};
+    --user: {{ s.username_color }};
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: {{ width }}px; height: {{ height }}px; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: {{ s.font_family }};
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  #frame {
+    position: absolute; inset: 0;
+    padding: calc({{ s.top_margin }}px * var(--scale)) calc({{ s.horizontal_margin }}px * var(--scale))
+             calc({{ s.bottom_margin }}px * var(--scale));
+    display: flex; flex-direction: column;
+    justify-content: {{ 'center' if s.vertical_position == 'center' else 'flex-start' }};
+  }
+  #post { display: flex; flex-direction: column; min-height: 0; }
+  header {
+    display: flex; align-items: center; flex-shrink: 0;
+    gap: calc({{ s.header_gap }}px * var(--scale));
+    margin-bottom: calc({{ s.header_spacing }}px * var(--scale));
+  }
+  .avatar {
+    width: calc({{ s.profile_image_size }}px * var(--scale));
+    height: calc({{ s.profile_image_size }}px * var(--scale));
+    border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #2a2a2a;
+    display: flex; align-items: center; justify-content: center;
+    color: #bdbdbd; font-weight: 700; font-size: calc({{ s.profile_image_size }}px * 0.4 * var(--scale));
+  }
+  .names { display: flex; flex-direction: column; min-width: 0;
+           gap: calc(6px * var(--scale)); }
+  .page-name {
+    display: flex; align-items: center; gap: calc(12px * var(--scale));
+    color: var(--name); font-weight: 700;
+    font-size: calc({{ s.page_name_size }}px * var(--scale)); line-height: 1.15;
+  }
+  .page-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { width: calc({{ s.page_name_size }}px * 0.85 * var(--scale)); height: auto; flex-shrink: 0; }
+  .username {
+    color: var(--user); font-style: italic; font-weight: 400;
+    font-size: calc({{ s.username_size }}px * var(--scale)); line-height: 1.2;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #body {
+    text-align: {{ s.text_alignment }};
+    font-weight: {{ s.font_weight | int }};
+    line-height: {{ s.line_height }};
+    overflow-wrap: break-word; word-break: normal; hyphens: manual;
+    text-wrap: pretty;
+  }
+  #body p + p { margin-top: {{ s.paragraph_spacing }}em; }
+</style>
+</head>
+<body>
+<div id="frame">
+  <article id="post">
+    {% if s.show_header %}
+    <header>
+      {% if avatar %}
+      <img class="avatar" src="{{ avatar }}" alt="">
+      {% else %}
+      <div class="avatar">{{ (page_name or "?")[:1] | upper }}</div>
+      {% endif %}
+      <div class="names">
+        <div class="page-name"><span>{{ page_name }}</span>
+          {% if show_badge %}
+          <svg class="badge" viewBox="0 0 24 24" aria-label="verified"><circle cx="12" cy="12" r="12" fill="#1D9BF0"/><path d="M7 12.5l3.2 3.2L17.2 8.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          {% endif %}
+        </div>
+        <div class="username">{{ username }}</div>
+      </div>
+    </header>
+    {% endif %}
+    <div id="body">
+      {% for p in paragraphs %}<p>{{ p }}</p>{% endfor %}
+    </div>
+  </article>
+</div>
+<script>
+// Auto-fit: find the largest body font size (between min and max) at which the post
+// fits inside the frame. Binary search on whole pixels; result exposed for the renderer.
+(function () {
+  const scale = {{ scale }};
+  const maxPx = Math.round({{ s.font_size }} * scale);
+  const minPx = Math.max(8, Math.round({{ s.min_font_size }} * scale));
+  const frame = document.getElementById('frame');
+  const post = document.getElementById('post');
+  const body = document.getElementById('body');
+  function fits(px) {
+    body.style.fontSize = px + 'px';
+    const cs = getComputedStyle(frame);
+    const avail = frame.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    return post.scrollHeight <= avail + 0.5 && body.scrollWidth <= body.clientWidth + 0.5;
+  }
+  function run() {
+    let lo = minPx, hi = maxPx, best = null;
+    while (lo <= hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (fits(mid)) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    const overflow = best === null;
+    body.style.fontSize = (overflow ? minPx : best) + 'px';
+    document.body.dataset.overflow = overflow ? 'true' : 'false';
+    window.__fit = { done: true, fontSize: overflow ? minPx : best, overflow: overflow };
+  }
+  // Measure only once the document is loaded, fonts are ready and layout has settled
+  // (two animation frames); measuring earlier can see a partial layout and under-size text.
+  const loaded = document.readyState === 'complete' ? Promise.resolve()
+    : new Promise(function (r) { window.addEventListener('load', r, { once: true }); });
+  const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  const frames = function () { return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }); };
+  Promise.all([loaded, fonts]).then(frames).then(function settle(attempt) {
+    if (frame.clientHeight === 0 && (attempt || 0) < 20) { return frames().then(function () { return settle((attempt || 0) + 1); }); }
+    run();
+  });
+})();
+</script>
+</body>
+</html>

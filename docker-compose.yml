@@ -1,0 +1,48 @@
+# Local development stack: PostgreSQL + API (serves the built UI) + background worker.
+# Usage: cp .env.example .env  (fill in ANTHROPIC_API_KEY)  &&  docker compose up --build
+# Then open http://localhost:8000
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: factory
+      POSTGRES_PASSWORD: factory
+      POSTGRES_DB: factory
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U factory"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://factory:factory@db:5432/factory
+      RUN_WORKER_IN_PROCESS: "false"
+      FRONTEND_URL: http://localhost:8000
+      CORS_ORIGINS: http://localhost:8000
+      META_REDIRECT_URI: ${META_REDIRECT_URI:-http://localhost:8000/api/publishing/facebook/oauth/callback}
+    ports: ["8000:8000"]
+    volumes: [media:/data/media]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8000/api/health"]
+      interval: 5s
+      retries: 20
+
+  worker:
+    build: .
+    command: ["python", "-m", "app.worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://factory:factory@db:5432/factory
+      AUTO_MIGRATE: "false"   # the api service applies migrations
+    volumes: [media:/data/media]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  media:

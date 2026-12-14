@@ -1,0 +1,16 @@
+# secrets
+.env
+*.env.local
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+backend/data/
+data/
+# node
+node_modules/
+frontend/dist/
+# os
+.DS_Store
+*.tsbuildinfo

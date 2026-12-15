@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from functools import lru_cache
 from pathlib import Path
 
@@ -68,8 +70,33 @@ class Settings(BaseSettings):
         return p if p.is_absolute() else (BACKEND_DIR / p).resolve()
 
     @property
+    def claude_signed_in(self) -> bool:
+        """A Claude Console sign-in from `ant auth login` (or an exported token/profile).
+
+        Only checks that a credentials file exists; it never reads it. The Anthropic SDK
+        picks the sign-in up by itself when no API key is given.
+        """
+        if os.environ.get("ANTHROPIC_AUTH_TOKEN") or os.environ.get("ANTHROPIC_PROFILE"):
+            return True
+        base = os.environ.get("ANTHROPIC_CONFIG_DIR")
+        if base:
+            root = Path(base)
+        elif os.name == "nt":
+            root = Path(os.environ.get("APPDATA", "")) / "Anthropic"
+        else:
+            root = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "anthropic"
+        cred_dir = root / "credentials"
+        return cred_dir.is_dir() and any(cred_dir.glob("*.json"))
+
+    @property
+    def claude_auth(self) -> str | None:
+        if self.anthropic_api_key:
+            return "api_key"
+        return "sign_in" if self.claude_signed_in else None
+
+    @property
     def claude_configured(self) -> bool:
-        return bool(self.anthropic_api_key)
+        return self.claude_auth is not None
 
     @property
     def meta_oauth_configured(self) -> bool:

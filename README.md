@@ -29,7 +29,7 @@ through MP4 download.
 Requirements: Python 3.12+, Node 20+, FFmpeg (`brew install ffmpeg` / `apt install ffmpeg`).
 
 ```bash
-cp .env.example .env              # set ANTHROPIC_API_KEY and SECRET_KEY
+cp .env.example .env              # set SECRET_KEY (and ANTHROPIC_API_KEY, or run `ant auth login`)
 
 # backend
 cd backend
@@ -62,7 +62,12 @@ volume shared by `api` and `worker`.
 
 All configuration is in environment variables; see [`.env.example`](.env.example). Highlights:
 
-- `ANTHROPIC_API_KEY`: required for style analysis and writing. `CLAUDE_MODEL` (default `claude-opus-5-5`)
+- Claude credentials (required for style analysis and writing), either of:
+  - **Sign in** with your Claude Console account: `brew install anthropics/tap/ant` then `ant auth login`.
+    The backend picks the sign-in up automatically, with no key and no restart. Usage is billed to the Console
+    organization you pick; a claude.ai/Claude Code subscription does not cover API usage.
+  - or `ANTHROPIC_API_KEY` in `.env` (a key from platform.claude.com), which takes precedence over the sign-in.
+- Model: `CLAUDE_MODEL` (default `claude-opus-5-5`)
   and `CLAUDE_EFFORT` (default `medium`) are configurable; nothing hard-codes the model.
 - `CLAUDE_FALLBACKS=default` turns on Anthropic's server-side refusal fallback (beta
   `server-side-fallback-2026-07-01`). If Claude declines a request, the API retries it on a fallback model

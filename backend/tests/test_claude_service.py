@@ -72,3 +72,17 @@ def test_missing_api_key_raises_clear_error():
     svc.settings = svc.settings.model_copy(update={"anthropic_api_key": None})
     with pytest.raises(ClaudeNotConfigured):
         _ = svc.client
+
+
+def test_claude_sign_in_detected_without_key(tmp_path, monkeypatch):
+    from app.core.config import Settings
+
+    monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path))
+    monkeypatch.delenv("ANTHROPIC_PROFILE", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    s = Settings(anthropic_api_key=None)
+    assert s.claude_auth is None and not s.claude_configured
+    (tmp_path / "credentials").mkdir()
+    (tmp_path / "credentials" / "default.json").write_text("{}")
+    assert s.claude_auth == "sign_in" and s.claude_configured
+    assert Settings(anthropic_api_key="k").claude_auth == "api_key"

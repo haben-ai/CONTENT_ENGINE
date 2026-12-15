@@ -80,11 +80,15 @@ class ClaudeService:
     @property
     def client(self) -> Any:
         if self._client is None:
-            if not self.settings.anthropic_api_key:
+            auth = self.settings.claude_auth
+            if auth is None:
                 raise ClaudeNotConfigured(
-                    "ANTHROPIC_API_KEY is not set. Add it to your .env file to use Claude features."
+                    "Claude is not connected. Run `ant auth login` (Claude Console sign-in) "
+                    "or set ANTHROPIC_API_KEY in .env."
                 )
-            self._client = anthropic.Anthropic(api_key=self.settings.anthropic_api_key)
+            # With no key, the SDK uses the `ant auth login` profile on this machine.
+            self._client = (anthropic.Anthropic(api_key=self.settings.anthropic_api_key)
+                            if auth == "api_key" else anthropic.Anthropic())
         return self._client
 
     # ------------------------------------------------------------------ public API

@@ -27,7 +27,7 @@ def health() -> dict:
 def system_status() -> dict:
     s = get_settings()
     return {
-        "claude": {"configured": s.claude_configured, "model": s.claude_model, "effort": s.claude_effort,
+        "claude": {"configured": s.claude_configured, "auth": s.claude_auth, "model": s.claude_model, "effort": s.claude_effort,
                    "fallbacks": s.claude_fallbacks},
         "meta": {"oauth_configured": s.meta_oauth_configured, "graph_version": s.meta_graph_version,
                  "redirect_uri": s.meta_redirect_uri},

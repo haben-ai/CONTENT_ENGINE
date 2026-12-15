@@ -129,7 +129,7 @@ export default function SettingsPage() {
 
           <Card title="System">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-3">
-              <dt className="text-muted">Claude model</dt><dd className="md:col-span-2">{system?.claude.configured ? `${system.claude.model} (effort ${system.claude.effort})` : "Not configured: set ANTHROPIC_API_KEY"}</dd>
+              <dt className="text-muted">Claude model</dt><dd className="md:col-span-2">{system?.claude.configured ? `${system.claude.model} (effort ${system.claude.effort})` : "Not connected: run `ant auth login` or set ANTHROPIC_API_KEY"}</dd>
               <dt className="text-muted">Meta Graph API</dt><dd className="md:col-span-2">{system?.meta.oauth_configured ? `App configured · ${system.meta.graph_version}` : "App not configured (manual export only)"}</dd>
               <dt className="text-muted">FFmpeg / ffprobe</dt><dd className="md:col-span-2">{system?.ffmpeg && system.ffprobe ? "Available" : "Missing"}</dd>
               <dt className="text-muted">Database</dt><dd className="md:col-span-2">{system?.database}</dd>

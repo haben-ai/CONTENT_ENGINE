@@ -216,7 +216,7 @@ export interface Publication {
 }
 
 export interface SystemStatus {
-  claude: { configured: boolean; model: string; effort: string; fallbacks: string };
+  claude: { configured: boolean; auth: "api_key" | "sign_in" | null; model: string; effort: string; fallbacks: string };
   meta: { oauth_configured: boolean; graph_version: string; redirect_uri: string };
   ffmpeg: boolean;
   ffprobe: boolean;

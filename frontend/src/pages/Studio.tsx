@@ -152,7 +152,7 @@ function GeneratePanel({ onGenerated }: { onGenerated: (batchId: string) => void
       <div className="space-y-3">
         {system && !system.claude.configured && (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/5 p-2 text-xs text-amber-300">
-            Set ANTHROPIC_API_KEY in .env and restart the backend to enable generation.
+            Connect Claude to enable generation: run `ant auth login` (Claude Console sign-in), or set ANTHROPIC_API_KEY in .env and restart.
           </p>
         )}
         <Select label="Category" value={p.category} onChange={(e) => set("category", e.target.value)}>

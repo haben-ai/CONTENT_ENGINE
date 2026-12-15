@@ -90,7 +90,7 @@ export default function References() {
             })}
           </div>
         )}
-        {!system?.claude.configured && <p className="mt-3 text-xs text-amber-400">Claude is not configured (ANTHROPIC_API_KEY); analysis is disabled.</p>}
+        {!system?.claude.configured && <p className="mt-3 text-xs text-amber-400">Claude is not connected (run `ant auth login` or set ANTHROPIC_API_KEY); analysis is disabled.</p>}
       </Card>
 
       <div className="space-y-4">
